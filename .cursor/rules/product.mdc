@@ -1,0 +1,23 @@
+---
+description: Product invariants for the circular rhythm instrument
+alwaysApply: true
+---
+
+# Product invariants
+
+- Angle is time/phase within one shared global cycle.
+- All rings complete one revolution in the same global duration.
+- BPM is global; ring resolution is local.
+- Generation is the primary authoring model; manual step entry is secondary correction.
+- Generated hits remain directly editable.
+- Manual edits become pinned overrides and should survive later generator changes.
+- Prefer incremental morphing over clear-and-regenerate behavior.
+- **Same configuration ⇒ same result** (seeded): exploration knobs must be persistent/repeatable morphs, not silent rebuilds.
+- Velocity is encoded by brightness and subtle color tint on fixed-size pads.
+- Chance is encoded by marker pattern fill.
+- Continuous playback while editing is the default workflow.
+- Keep the geometry circular; do not deform the circle.
+- Rhythm MVP first. Do not add melody or Audiotool integration unless explicitly requested after validation.
+- Do not introduce a timeline, piano roll, or conventional step grid as the primary UI.
+
+Read `docs/PRODUCT_SPEC.md` and `docs/DECISIONS.md` before major product changes.

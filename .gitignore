@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+Signature+Samples+Foley+One+Shots+Volume+1+Youtube/
+public/kits/_tmp/
+public/kits/foley-dry/
+public/kits/tr-909-detroit/

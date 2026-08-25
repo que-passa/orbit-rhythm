@@ -1,0 +1,18 @@
+---
+description: Engineering rules for stable generative rhythm behavior
+alwaysApply: true
+---
+
+# Engineering rules
+
+- Keep domain/generator logic independent from rendering and audio scheduling.
+- Keep future Audiotool integration behind an adapter; no Nexus types in generator code.
+- Use normalized phase `[0,1)` internally for hit timing.
+- Rotation should be a non-destructive transform where practical.
+- Seeded probability must be stable per `(seed, ringId, hitId, cycleIndex)` and must not depend on evaluation order.
+- Hit identity keys and generated attributes (velocity, etc.) must be deterministic or preserved across morphs — never time-based IDs for musical identity.
+- Exploration macros (Busy, Groove, …) must not rematerialize disposable unpinned sets; prefer invertible incremental morphs.
+- Any change to density/resolution/variation must preserve pinned hits unless the user explicitly requests destructive reset.
+- Add automated tests for preservation, configuration identity, and macro round-trip determinism.
+- Treat Distribution behavior as prototype/research territory; document algorithm changes and do not silently redefine its musical semantics.
+- Web Audio time is the playback clock; UI timers/animation frames are not musical clocks.

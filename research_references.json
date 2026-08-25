@@ -1,0 +1,75 @@
+{
+  "verified_on": "2026-08-22",
+  "references": [
+    {
+      "name": "Native Instruments Circular",
+      "urls": [
+        "https://www.native-instruments.com/ni-tech-manuals/circular-user-guide/en/welcome-to-circular",
+        "https://blog.native-instruments.com/circular/"
+      ],
+      "relevance": "Closest visual and evolving multi-layer reference."
+    },
+    {
+      "name": "Patterning 3",
+      "urls": ["https://www.olympianoiseco.com/apps/patterning-3/"],
+      "relevance": "Mature circular drum-machine and polymetric editing precedent."
+    },
+    {
+      "name": "Harmony Bloom",
+      "urls": ["https://isotonikstudios.com/product/harmony-bloom-by-mario-nieto/"],
+      "relevance": "Professional circular generative MIDI visualization."
+    },
+    {
+      "name": "Torso T-1",
+      "urls": [
+        "https://torsoelectronics.com/t1",
+        "https://torsoelectronics.com/downloads/t-1/manual/T-1%20User%20Manual.pdf"
+      ],
+      "relevance": "Professional constraint-based algorithmic sequencing vocabulary and workflow."
+    },
+    {
+      "name": "Ableton Live 12 MIDI Tools",
+      "urls": [
+        "https://www.ableton.com/en/live-manual/12/midi-tools/",
+        "https://www.ableton.com/en/packs/midi-tools/"
+      ],
+      "relevance": "Professional parameter-driven MIDI generation."
+    },
+    {
+      "name": "Bitwig Operators",
+      "urls": [
+        "https://www.bitwig.com/userguide/bws44-504/operators/",
+        "https://www.bitwig.com/userguide/latest/operator_functions/"
+      ],
+      "relevance": "Chance, seeded behavior, recurrence, and flattening generative outcomes into events."
+    },
+    {
+      "name": "Loop2Kit",
+      "urls": ["https://www.pitchinnovations.com/products/loop2kit"],
+      "relevance": "Current professional radial sequencer reference."
+    },
+    {
+      "name": "Orbeat",
+      "urls": ["https://apps.apple.com/de/app/orbeat-drum-machine/id6783843640"],
+      "relevance": "Recent circular drum machine with Euclidean/probability/polymeter features."
+    },
+    {
+      "name": "Euclidean rhythm research",
+      "urls": [
+        "https://www.archive.bridgesmathart.org/2005/bridges2005-47.html",
+        "https://arxiv.org/abs/0705.4085",
+        "https://doi.org/10.1080/17459730902819566"
+      ],
+      "relevance": "Mathematical reference for maximally-even rhythm distribution."
+    },
+    {
+      "name": "Audiotool Nexus",
+      "urls": [
+        "https://developer.audiotool.com/",
+        "https://developer.audiotool.com/js-package-documentation/",
+        "https://developer.audiotool.com/js-package-documentation/documents/Overview.html"
+      ],
+      "relevance": "Future project write/export integration; not suitable as live playhead clock."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+---
+description: Strict ban on browser automation; ask the user for visual verification
+alwaysApply: true
+---
+
+# Browser usage — strict
+
+**Do not run browser actions.** Browser automation (navigate, click, snapshot, screenshot, CDP, lock/unlock tabs) is slow, flaky, expensive, and almost never the efficient tool.
+
+## Hard rule
+
+- **Never** open, navigate, click, snapshot, screenshot, or otherwise drive the browser unless the user **explicitly** asks you to use the browser in that message.
+- **Never** use browser automation to “verify”, “confirm”, “check the UI”, or “see if it works” after routine code changes.
+- If visual or runtime browser behavior must be checked, **ask the user** to look and report back, or to share a screenshot they already have.
+
+## What to do instead
+
+Prefer, in order:
+
+1. Read source, styles, and markup structure
+2. Unit/integration tests and existing test runners
+3. Typecheck / lint / build output
+4. Ask the user what they see, or request a screenshot from them
+
+## Only exception
+
+Use browser tools **only** when the user explicitly requests browser automation or an agent-captured screenshot in the current task (e.g. “open the app and click Play”, “take a screenshot of the header”).
+
+Even then: one targeted action, then stop — no exploratory loops.

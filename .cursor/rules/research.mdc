@@ -1,0 +1,13 @@
+---
+description: Research discipline and reference handling
+alwaysApply: true
+---
+
+# Research discipline
+
+- `docs/RESEARCH_REFERENCES.md` contains references verified on 2026-08-22.
+- Distinguish source facts from project inference.
+- Prefer primary manuals/vendor docs and academic originals.
+- Do not use an unrelated page as a citation merely because it mentions the right topic.
+- For new competitor research, record: URL, access/check date, exact behavior established, and why it matters.
+- The next high-value research is algorithm/HCI research, not another broad list of circular sequencers.

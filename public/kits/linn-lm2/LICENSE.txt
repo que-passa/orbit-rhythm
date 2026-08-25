@@ -1,0 +1,2 @@
+Samples from oramics/sampled (https://oramics.github.io/sampled/).
+Labeled Public Domain on the source page. Verify before redistribution.
