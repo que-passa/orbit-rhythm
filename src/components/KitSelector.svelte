@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte"
   import { adjacentKitId, kitById } from "$lib/kits"
   import { getProject } from "$lib/project.svelte"
 
@@ -17,23 +18,19 @@
     <div class="kit-selector-nav">
       <button
         type="button"
-        class="btn-quiet add-ring kit-selector-btn"
+        class="btn-icon kit-selector-btn"
         aria-label="Previous kit"
         onclick={() => step(-1)}
       >
-        <svg viewBox="0 0 12 12" aria-hidden="true">
-          <polygon points="3,6 9,2 9,10" />
-        </svg>
+        <Icon name="chevron-left" />
       </button>
       <button
         type="button"
-        class="btn-quiet add-ring kit-selector-btn"
+        class="btn-icon kit-selector-btn"
         aria-label="Next kit"
         onclick={() => step(1)}
       >
-        <svg viewBox="0 0 12 12" aria-hidden="true">
-          <polygon points="9,6 3,2 3,10" />
-        </svg>
+        <Icon name="chevron-right" />
       </button>
     </div>
   </div>

@@ -82,9 +82,16 @@ export function normalizeMeterFrame(frame: MeterFrame): MeterFrame {
 }
 
 /** Quarter-note beats in one global revolution. */
-export function cycleBeats(frame: MeterFrame): number {
-  const normalized = normalizeMeterFrame(frame)
-  return normalized.beatsPerBar * normalized.bars
+export function cycleBeats(frame: Pick<MeterFrame, "beatsPerBar" | "bars">): number {
+  return clampBeatsPerBar(frame.beatsPerBar) * clampBars(frame.bars)
+}
+
+/** Web Audio / MIDI cycle length in seconds. */
+export function cycleDurationSeconds(
+  bpm: number,
+  frame: Pick<MeterFrame, "beatsPerBar" | "bars">,
+): number {
+  return (60 / Math.max(20, bpm)) * cycleBeats(frame)
 }
 
 export function effectiveBeatsPerBar(ring: RingMeterFields, frame: MeterFrame): number {

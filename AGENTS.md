@@ -29,7 +29,7 @@ Use these terms consistently:
 - **Bars**: how many bars one revolution represents.
 - **Resolution**: derived step count on a ring (effective meter × subdivision × bars).
 - **Density**: target number of generated hits on a ring.
-- **Distribution**: how even vs. irregular/clustered the generated spacing is.
+- **Distribution**: how even vs. characteristic (role-clustered) the generated spacing is.
 - **Rotation**: phase offset applied to the ring.
 - **Variation**: bounded mutation, not full randomization.
 - **Hit**: an event visible on a ring.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte"
   import { SOUND_OPTIONS, titleCase } from "$lib/labels"
   import { getProject } from "$lib/project.svelte"
   import type { SoundKind } from "$lib/types"
@@ -79,7 +80,7 @@
 <div class="add-ring-select" class:is-open={open} bind:this={rootEl}>
   <button
     type="button"
-    class="btn-quiet add-ring add-ring-trigger"
+    class="btn-icon add-ring-trigger"
     aria-haspopup="listbox"
     aria-expanded={open}
     aria-label={canAdd ? "Add ring" : "All sounds in use"}
@@ -87,7 +88,7 @@
     onclick={toggle}
     onkeydown={onTriggerKeydown}
   >
-    ADD
+    <Icon name="plus" />
   </button>
   <ul class="field-select-menu add-ring-menu" role="listbox" hidden={!open}>
     {#each options as option, index (option.value)}

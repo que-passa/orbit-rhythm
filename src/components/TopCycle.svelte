@@ -2,6 +2,7 @@
   import BpmControl from "./BpmControl.svelte"
   import FieldSelect from "./FieldSelect.svelte"
   import FieldToggle from "./FieldToggle.svelte"
+  import KitSelector from "./KitSelector.svelte"
   import { getProject } from "$lib/project.svelte"
   import {
     BARS_OPTIONS,
@@ -110,6 +111,7 @@
       options={barsOptions}
       onchange={(value) => project.setMeterFrame("bars", value)}
     />
+    <KitSelector />
   </div>
   <div class="top-cycle-grid">
     <FieldSelect

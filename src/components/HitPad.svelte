@@ -17,6 +17,7 @@
     laneHalf,
     accent,
     selected = false,
+    beatsPerCycle = 4,
     onHitPointerDown,
     onHitSelect,
   }: {
@@ -26,12 +27,13 @@
     laneHalf: number
     accent: string
     selected?: boolean
+    beatsPerCycle?: number
     onHitPointerDown: (ringId: string, hitId: string, event: PointerEvent) => void
     onHitSelect: (ringId: string, hitId: string) => void
   } = $props()
 
   const cell = $derived(1 / Math.max(1, ring.resolution))
-  const phases = $derived(hitCellPhases(ring, hit))
+  const phases = $derived(hitCellPhases(ring, hit, beatsPerCycle))
   const bounds = $derived(hitPadBounds(laneHalf, radius))
   const pathStart = $derived(phases.start + cell * 0.04)
   const pathEnd = $derived(phases.end - cell * 0.04)

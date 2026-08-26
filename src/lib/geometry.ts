@@ -1,5 +1,6 @@
 import { displayedPhase, wrapPhase } from "$lib/generator"
 import { ringHitPadColors } from "$lib/ring-colors"
+import { soundLayoutRank } from "$lib/roles"
 import type { Hit, Ring } from "$lib/types"
 
 /** Outer edge of the outermost ring (viewBox center = 300). */
@@ -23,8 +24,11 @@ export function chancePattern(chance: number): string {
   return "chance25"
 }
 
+/** SVG radians: phase 0 is 12 o'clock, increasing clockwise. */
+export const PHASE_ZERO_ANGLE = -Math.PI / 2
+
 export function markerCoordinates(phase: number, radius: number): { x: number; y: number } {
-  const angle = phase * Math.PI * 2 - Math.PI / 2
+  const angle = phase * Math.PI * 2 + PHASE_ZERO_ANGLE
   return {
     x: 300 + Math.cos(angle) * radius,
     y: 300 + Math.sin(angle) * radius,
@@ -32,11 +36,36 @@ export function markerCoordinates(phase: number, radius: number): { x: number; y
 }
 
 /**
- * Spread [RING_INNER_RADIUS, RING_OUTER_RADIUS] evenly across rings (inner → outer).
- * Index 0 is the innermost lane (kick); each added ring occupies the next slice outward.
+ * Step whose cell contains `phase` when cells are centered on their onset
+ * (`step / n`), so step 0 sits at 12 o'clock rather than starting there.
  */
-export function ringLayout(ringCount: number, index: number): { radius: number; laneHalf: number } {
+export function stepIndexAtPhase(phase: number, resolution: number): number {
+  const steps = Math.max(1, resolution)
+  return Math.floor(wrapPhase(phase + 0.5 / steps) * steps + 1e-9) % steps
+}
+
+/** Annular cell for one grid step, centered on the step onset. */
+export function stepCellPhases(
+  step: number,
+  resolution: number,
+  phaseGap = 0,
+): { start: number; end: number } {
+  const steps = Math.max(1, resolution)
+  const cell = 1 / steps
+  const index = ((Math.floor(step) % steps) + steps) % steps
+  const start = index / steps - cell / 2 + phaseGap / 2
+  return { start, end: start + cell - phaseGap }
+}
+
+/**
+ * Spread [RING_INNER_RADIUS, RING_OUTER_RADIUS] evenly across rings (inner → outer).
+ * `layoutIndex` 0 is the innermost lane. Do not pass authoring/tab index here —
+ * use `layoutIndexByRingId` so role (not add-order) owns radius.
+ * Selection must not be an input: radii change only when `ringCount` changes.
+ */
+export function ringLayout(ringCount: number, layoutIndex: number): { radius: number; laneHalf: number } {
   const n = Math.max(1, ringCount)
+  const index = Math.max(0, Math.min(n - 1, layoutIndex))
   const slice = (RING_OUTER_RADIUS - RING_INNER_RADIUS) / n
   const inset = Math.min(RING_SLICE_INSET, slice * 0.18)
   const innerEdge = RING_INNER_RADIUS + index * slice + inset
@@ -44,6 +73,64 @@ export function ringLayout(ringCount: number, index: number): { radius: number; 
   const radius = (outerEdge + innerEdge) / 2
   const laneHalf = Math.max(3, (outerEdge - innerEdge) / 2)
   return { radius, laneHalf }
+}
+
+/**
+ * Geometry + tab order: kit-role rank (kick inner … hat outer), then add-order.
+ * `rings[]` stays add-order for seeds; display/picking use this rank.
+ * Live density/resolution must not reshuffle lanes.
+ */
+export function layoutIndexByRingId(rings: readonly Ring[]): Map<string, number> {
+  const ordered = rings
+    .map((ring, index) => ({ ring, index }))
+    .sort((a, b) => {
+      const rank = soundLayoutRank(a.ring.sound) - soundLayoutRank(b.ring.sound)
+      if (rank !== 0) return rank
+      return a.index - b.index
+    })
+  const map = new Map<string, number>()
+  ordered.forEach((entry, layoutIndex) => {
+    map.set(entry.ring.id, layoutIndex)
+  })
+  return map
+}
+
+export function ringLayoutFor(rings: readonly Ring[], ringId: string): { radius: number; laneHalf: number } {
+  const layoutIndex = layoutIndexByRingId(rings).get(ringId) ?? 0
+  return ringLayout(rings.length, layoutIndex)
+}
+
+/** Inner → outer. Same order as layer tabs (All, then inner…outer upward). `index` is add-order for accents/seeds. */
+export function ringPaintOrder(
+  rings: readonly Ring[],
+): { ring: Ring; index: number; layoutIndex: number }[] {
+  const layoutById = layoutIndexByRingId(rings)
+  return rings
+    .map((ring, index) => ({
+      ring,
+      index,
+      layoutIndex: layoutById.get(ring.id) ?? index,
+    }))
+    .sort((a, b) => a.layoutIndex - b.layoutIndex)
+}
+
+/**
+ * Left/Right tab cycle including All (object level).
+ * Order: All ↔ inner ↔ … ↔ outer ↔ All. `null` is All.
+ */
+export function adjacentRingSelection(
+  rings: readonly Ring[],
+  selectedRingId: string | null,
+  delta: -1 | 1,
+): string | null {
+  const order = ringPaintOrder(rings)
+  if (order.length === 0) return null
+  const current = selectedRingId
+    ? order.findIndex((item) => item.ring.id === selectedRingId)
+    : -1
+  const pos = current < 0 ? 0 : current + 1
+  const next = (pos + delta + order.length + 1) % (order.length + 1)
+  return next === 0 ? null : (order[next - 1]?.ring.id ?? null)
 }
 
 /** Active hits fill the subdivision cell as fixed-size pads (velocity → brightness, not size). */
@@ -158,7 +245,7 @@ export function hitPadVelocityLabelLayout(
 
 /**
  * Annular sector for one subdivision cell.
- * Phase increases clockwise from 12 o'clock (same as hits/playhead).
+ * Phase increases clockwise from 12 o'clock; step 0 is centered there.
  */
 export function annularSectorPath(
   innerRadius: number,
@@ -185,15 +272,18 @@ export function annularSectorPath(
   ].join(" ")
 }
 
-export function hitCellPhases(ring: Ring, hit: Hit): { start: number; end: number } {
+export function hitCellPhases(
+  ring: Ring,
+  hit: Hit,
+  beatsPerCycle = 4,
+): { start: number; end: number } {
   const cell = 1 / Math.max(1, ring.resolution)
-  // Cells are locked to the global cycle (beat 1 / step 0 at phase 0 = 12 o'clock).
-  // Rotation offsets hits within that fixed grid; it does not spin the grid itself.
-  const displayed = displayedPhase(ring, hit)
+  // Cells are locked to the global cycle and centered on their onset, so
+  // beat 1 / step 0 sits at 12 o'clock. Swing then rotation offset hits
+  // inside that fixed grid; the grid does not spin.
+  const displayed = displayedPhase(ring, hit, beatsPerCycle)
   if (ring.snap) {
-    const step = Math.floor(wrapPhase(displayed) * ring.resolution + 1e-9) % ring.resolution
-    const start = step / ring.resolution
-    return { start, end: start + cell }
+    return stepCellPhases(stepIndexAtPhase(displayed, ring.resolution), ring.resolution)
   }
   return { start: displayed - cell / 2, end: displayed + cell / 2 }
 }
@@ -213,11 +303,14 @@ export function playheadCellPhases(
   resolution: number,
 ): { start: number; end: number } {
   const steps = playheadStepCount(resolution)
-  const step = Math.floor(wrapPhase(phase) * steps + 1e-9) % steps
   const cell = 1 / steps
   const phaseGap = Math.min(cell * 0.06, 0.004)
-  const start = step / steps + phaseGap / 2
-  return { start, end: start + cell - phaseGap }
+  return stepCellPhases(stepIndexAtPhase(phase, steps), steps, phaseGap)
+}
+
+/** CSS conic `from` angle so the hub's first cell is centered on 12 o'clock. */
+export function playheadOriginDegrees(resolution: number): number {
+  return -180 / playheadStepCount(resolution)
 }
 
 export function playheadArcPath(phase: number, resolution: number): string {
@@ -228,6 +321,6 @@ export function playheadArcPath(phase: number, resolution: number): string {
 /** Cumulative hub-rim progress 0–100: phase 0 → end of the active step (inclusive). */
 export function playheadProgressPercent(phase: number, resolution: number): number {
   const steps = playheadStepCount(resolution)
-  const step = Math.floor(wrapPhase(phase) * steps + 1e-9) % steps
+  const step = stepIndexAtPhase(phase, steps)
   return ((step + 1) / steps) * 100
 }

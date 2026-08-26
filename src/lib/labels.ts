@@ -57,7 +57,15 @@ export function rotationLabel(phase: number): string {
   return `${Math.round(wrapPhase(phase) * 360)}°`
 }
 
-/** UI Groove amount: 0 = even, 1 = cluster. Storage `distribution` remains evenness. */
+export const SWING_STEP = 0.01
+
+export function swingLabel(swing: number): string {
+  const pct = Math.round(Math.abs(swing) * 100)
+  if (pct === 0) return "0%"
+  return swing > 0 ? `+${pct}%` : `−${pct}%`
+}
+
+/** UI Groove amount: 0 = even, 1 = characteristic. Storage `distribution` remains evenness. */
 export function toGrooveAmount(distribution: number): number {
   return clamp(1 - distribution, 0, 1)
 }
@@ -98,4 +106,8 @@ export function ringGridCaption(ring: Ring, frame: MeterFrame): string {
 
 export function isRotateField(field: string): boolean {
   return field === "rotation" || field === "global-rotation"
+}
+
+export function isFineDragField(field: string): boolean {
+  return isRotateField(field) || field === "swing" || field === "global-swing"
 }

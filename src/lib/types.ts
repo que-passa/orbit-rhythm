@@ -13,7 +13,7 @@ export interface Hit {
   pinned: boolean
   source: "generated" | "manual"
   /**
-   * Phase offset from the even↔cluster continuum at the current Groove value.
+   * Phase offset from the role-cluster↔away continuum at the current Groove value.
    * Groove sets phase = continuum(distribution) + grooveResidual so A→B→A restores.
    */
   grooveResidual: number
@@ -50,8 +50,13 @@ export interface Ring {
    */
   busyAnchor: number
   distribution: number
-  /** Continuous cycle-phase offset in [0,1). Applied as displayedPhase = wrap(hit.phase + rotation). */
+  /** Continuous cycle-phase offset in [0,1). Applied after swing: displayedPhase = wrap(swungPhase + rotation). */
   rotation: number
+  /**
+   * 8th-note swing in [-1, 1]. 0 = straight. Positive delays offbeat 8ths.
+   * View/playback only — does not rewrite hit.phase (D5).
+   */
+  swing: number
   variation: number
   mutationNonce: number
   snap: boolean
@@ -81,12 +86,14 @@ export interface MutateSnapshot {
 export interface GlobalMacros {
   /** Mean fill target in [0,1]; drag scales ring densities while preserving relative roles. */
   intensity: number
-  /** Shared even↔cluster setting applied to every ring. */
+  /** Shared evenness setting applied to every ring (cluster pole is role-specific; away pole is Euclidean or displaced). */
   distribution: number
   /** Shared variation amount for Mutate. */
   variation: number
   /** Cycle-phase offset in [0,1); changes rotate all rings by the same delta. */
   rotation: number
+  /** Object Swing knob in [-1, 1]; drags apply the same delta to every ring (D5). */
+  swing: number
 }
 
 export interface ProjectState {

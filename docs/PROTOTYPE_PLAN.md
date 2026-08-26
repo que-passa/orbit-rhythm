@@ -51,6 +51,8 @@ Goal: determine whether the concept is fun before building integrations.
 
 Only after Phase 1 UX is coherent.
 
+Sequenced implementation tasks (role-aware Groove, metrical velocity, swing, MIDI capture, layout/rotate, recipes) live in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
+
 Focus:
 
 - Distribution algorithm variants;

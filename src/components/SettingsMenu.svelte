@@ -1,5 +1,7 @@
 <script lang="ts">
   import FieldSelect from "./FieldSelect.svelte"
+  import { captureCycle } from "$lib/capture"
+  import { encodeMidi, midiBlob } from "$lib/midi-export"
   import { getProject } from "$lib/project.svelte"
 
   const project = getProject()
@@ -28,6 +30,16 @@
     const target = event.currentTarget
     if (!(target instanceof HTMLInputElement)) return
     project.setSeed(Number(target.value))
+  }
+
+  function exportMidi(): void {
+    const blob = midiBlob(encodeMidi(captureCycle(project.getSnapshot())))
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "orbit-cycle.mid"
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   function onTriggerKeydown(event: KeyboardEvent): void {
@@ -86,5 +98,8 @@
         onchange={onSeedInput}
       />
     </label>
+    <button type="button" class="btn-quiet settings-export" onclick={exportMidi}>
+      Export MIDI
+    </button>
   </div>
 </div>

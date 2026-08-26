@@ -54,8 +54,8 @@ Must not own generator truth. Constructed with a plain `ProjectState` snapshot g
 
 Responsibilities (`src/components/*`, driven by `ProjectController`):
 
-- render rings/hits/playhead;
-- translate pointer interactions to domain commands;
+- render rings/hits/playhead (`geometry.ts` assigns radii and tab order by kit-role: kick inner … hat outer — `rings[]` stays add-order for seeds; the left rail shows All, then inner…outer upward);
+- translate pointer interactions to domain commands (picking uses laid-out radii; select does not change geometry);
 - expose ring/hit/global controls;
 - visualize velocity/chance/pinned state;
 - cross-highlight selected/hovered state.
@@ -64,19 +64,15 @@ Playhead phase is updated from `requestAnimationFrame` by mutating playhead SVG/
 
 ### Capture/export
 
-Future layer:
-
-- capture one or more realized cycles into plain symbolic event data;
-- later adapt that data to Audiotool.
-
-Recommended type boundary:
+`src/lib/capture.ts` materializes one realized cycle (`CapturedCycle`). `src/lib/midi-export.ts` encodes a GM drum SMF via `@tonejs/midi` (adapter only — not imported by the generator). Settings **Export MIDI** downloads the file. Later Audiotool export can reuse `CapturedCycle`.
 
 ```ts
 interface CapturedHit {
   phase: number
   velocity: number
   ringId: string
-  soundRef: string
+  sound: SoundKind
+  midiNote: number
 }
 
 interface CapturedCycle {

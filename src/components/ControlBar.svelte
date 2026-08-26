@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte"
   import Knob from "./Knob.svelte"
   import {
     canUndoMutate,
@@ -11,6 +12,8 @@
     grooveAmountLabel,
     rotationLabel,
     ROTATION_STEP,
+    SWING_STEP,
+    swingLabel,
     toGrooveAmount,
   } from "$lib/labels"
   import { getProject } from "$lib/project.svelte"
@@ -64,6 +67,17 @@
           onchange={project.applyRingDistribution}
         />
         <Knob
+          label="Swing"
+          field="swing"
+          value={ring.swing}
+          min={-1}
+          max={1}
+          step={SWING_STEP}
+          display={swingLabel(ring.swing)}
+          {accent}
+          onchange={project.applyRingSwing}
+        />
+        <Knob
           label="Rotate"
           field="rotation"
           value={ring.rotation}
@@ -73,17 +87,6 @@
           display={rotationLabel(ring.rotation)}
           {accent}
           onchange={project.applyRingRotation}
-        />
-        <Knob
-          label="Vary"
-          field="variation"
-          value={ring.variation}
-          min={0}
-          max={1}
-          step={0.01}
-          display={`${Math.round(ring.variation * 100)}%`}
-          {accent}
-          onchange={project.applyRingVariation}
         />
       {:else}
         <Knob
@@ -107,6 +110,16 @@
           onchange={project.applyGlobalDistribution}
         />
         <Knob
+          label="Swing"
+          field="global-swing"
+          value={macros.swing}
+          min={-1}
+          max={1}
+          step={SWING_STEP}
+          display={swingLabel(macros.swing)}
+          onchange={project.applyGlobalSwing}
+        />
+        <Knob
           label="Rotate"
           field="global-rotation"
           value={macros.rotation}
@@ -116,58 +129,53 @@
           display={rotationLabel(macros.rotation)}
           onchange={project.applyGlobalRotation}
         />
-        <Knob
-          label="Vary"
-          field="global-variation"
-          value={macros.variation}
-          min={0}
-          max={1}
-          step={0.01}
-          display={`${Math.round(macros.variation * 100)}%`}
-          onchange={project.applyGlobalVariation}
-        />
       {/if}
-    </div>
-    <div class="vary-actions">
-      {#if ring}
-        <button
-          type="button"
-          class="btn-quiet vary-action"
-          disabled={!ringCanMutate}
-          aria-label="Mutate selected ring"
-          onclick={() => project.mutateSelectedRing()}
-        >
-          Mutate
-        </button>
-        <button
-          type="button"
-          class="btn-quiet vary-action"
-          disabled={!ringCanUndo}
-          aria-label="Reset mutations on selected ring"
-          onclick={() => project.undoMutateSelectedRing()}
-        >
-          Reset
-        </button>
-      {:else}
-        <button
-          type="button"
-          class="btn-quiet vary-action"
-          disabled={!globalCanMutate}
-          aria-label="Mutate all rings"
-          onclick={() => project.mutateAll()}
-        >
-          Mutate
-        </button>
-        <button
-          type="button"
-          class="btn-quiet vary-action"
-          disabled={!globalCanUndo}
-          aria-label="Reset mutations on all rings"
-          onclick={() => project.undoMutateAll()}
-        >
-          Reset
-        </button>
-      {/if}
+      <div class="vary-module">
+        {#if ring}
+          <Knob
+            label="Vary"
+            field="variation"
+            value={ring.variation}
+            min={0}
+            max={1}
+            step={0.01}
+            display={`${Math.round(ring.variation * 100)}%`}
+            {accent}
+            onchange={project.applyRingVariation}
+          />
+        {:else}
+          <Knob
+            label="Vary"
+            field="global-variation"
+            value={macros.variation}
+            min={0}
+            max={1}
+            step={0.01}
+            display={`${Math.round(macros.variation * 100)}%`}
+            onchange={project.applyGlobalVariation}
+          />
+        {/if}
+        <div class="vary-actions">
+          <button
+            type="button"
+            class="btn-icon vary-action"
+            disabled={ring ? !ringCanMutate : !globalCanMutate}
+            aria-label={ring ? "Vary selected ring" : "Vary all rings"}
+            onclick={() => (ring ? project.mutateSelectedRing() : project.mutateAll())}
+          >
+            <Icon name="dice" />
+          </button>
+          <button
+            type="button"
+            class="btn-icon vary-action"
+            disabled={ring ? !ringCanUndo : !globalCanUndo}
+            aria-label={ring ? "Reset variation on selected ring" : "Reset variation on all rings"}
+            onclick={() => (ring ? project.undoMutateSelectedRing() : project.undoMutateAll())}
+          >
+            <Icon name="refresh" />
+          </button>
+        </div>
+      </div>
     </div>
   </div>
   <div

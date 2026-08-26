@@ -1,7 +1,7 @@
 import { deterministic01 } from "./prng"
 import { displayedPhase } from "./generator"
 import { DEFAULT_KIT_ID, kitById, sampleSounds, sampleUrl, type KitId } from "./kits"
-import { cycleBeats } from "./meter"
+import { cycleBeats, cycleDurationSeconds } from "./meter"
 import type { ProjectState, Ring, SoundKind } from "./types"
 
 interface ScheduledKey {
@@ -150,7 +150,7 @@ export class AudioEngine {
       for (const ring of state.rings) {
         if (ring.muted) continue
         for (const hit of ring.hits) {
-          const when = cycleStart + displayedPhase(ring, hit) * cycleDuration
+          const when = cycleStart + displayedPhase(ring, hit, cycleBeats(state)) * cycleDuration
           if (when < now + 0.005 || when > horizon) continue
           const key = `${cycleIndex}:${ring.id}:${hit.id}`
           if (this.scheduled.has(key)) continue
@@ -190,7 +190,7 @@ export class AudioEngine {
   }
 
   private cycleDuration(state: ProjectState): number {
-    return (60 / Math.max(20, state.bpm)) * cycleBeats(state)
+    return cycleDurationSeconds(state.bpm, state)
   }
 
   private silence(at: number): void {

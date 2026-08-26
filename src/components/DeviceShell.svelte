@@ -2,7 +2,6 @@
   import type { Snippet } from "svelte"
   import BrandMark from "./BrandMark.svelte"
   import InspectorPane from "./InspectorPane.svelte"
-  import KitSelector from "./KitSelector.svelte"
   import LayerPanel from "./LayerPanel.svelte"
   import SettingsMenu from "./SettingsMenu.svelte"
   import TopGlobals from "./TopGlobals.svelte"
@@ -21,7 +20,7 @@
 
     if (
       target.closest(
-        "#orbit-svg, .orbit-hub, .hit-target, .knob-shell, .field-select, .add-ring-select, button, input, select, textarea, label",
+        "#orbit-svg, .orbit-hub, .hit-target, .knob-shell, .field-select, .add-ring-select, .layer-panel, .settings-menu, button, input, select, textarea, label",
       )
     ) {
       return
@@ -37,20 +36,20 @@
   class:nav-object={!ringLevel}
   onpointerdown={onDevicePointerDown}
 >
-  <BrandMark side="left" />
-  <BrandMark side="right" />
   <TopGlobals />
-  <div class="stage-area">
-    <div class="orbit-wrap">
-      <div class="orbit-stage">
-        {@render children?.()}
+  <LayerPanel />
+  <div class="device-main">
+    <div class="stage-area">
+      <BrandMark />
+      <div class="orbit-wrap">
+        <div class="orbit-stage">
+          {@render children?.()}
+        </div>
       </div>
     </div>
-  </div>
-  <div class="control-dock">
-    <KitSelector />
-    <LayerPanel />
-    <InspectorPane />
+    <div class="control-dock">
+      <InspectorPane />
+    </div>
     <SettingsMenu />
   </div>
 </main>

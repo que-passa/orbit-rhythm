@@ -75,14 +75,16 @@ Visual encoding:
 
 ### Distribution / Groove
 
-Controls spacing on an invertible even↔cluster continuum.
+Controls spacing on an invertible characteristic↔away continuum.
 
-- Storage `distribution = 1`: maximally even (Euclidean-spaced on free steps)
-- Storage `distribution = 0`: clustered toward the downbeat
+- Storage `distribution = 1`: away pole — maximally even (Euclidean on free steps) **when that necklace differs from the role skeleton**; otherwise a weak-before-strong displacement of the cluster (not a rotation of the same IOIs)
+- Storage `distribution = 0`: characteristic for the ring’s kit role (kick → strong beats, snare/clap → backbeat, hats → offbeat fill) — **not** “everyone toward 12 o’clock”
 - Intermediate values lerp along that continuum
-- **UI Groove amount** is inverted for musical metaphor: `grooveAmount = 1 − distribution` (0% = even / default, 100% = clustered). Layer and object Groove knobs share this polarity.
+- **UI Groove amount** is inverted for musical metaphor: `grooveAmount = 1 − distribution` (0% = even/away, 100% = characteristic). Layer and object Groove knobs share this polarity.
+- Default kick/snare start at the characteristic pole with `rotation = 0` so Rotate is a pure phase offset
 - Each unpinned hit stores `grooveResidual` so authored deviations (Mutate, drag) survive A→B→A
 - Pinned hits are fixed constraints
+- Groove must change inter-onset distances whenever a different k-set exists; Rotate is a separate control
 
 Small Groove moves must not reshuffle identities; returning to a prior value restores that pattern.
 
@@ -229,7 +231,7 @@ Primary exploration surface for the interaction prototype (elevated from “late
 Required macros:
 
 - overall density/intensity (**Busy**) — scales rings while preserving relative roles;
-- overall distribution (**Groove**) — shared even↔cluster morph;
+- overall distribution (**Groove**) — shared even↔characteristic morph (per-role cluster pole);
 - whole-object rotation — shared cycle-phase delta;
 - overall variation + **Mutate all**.
 

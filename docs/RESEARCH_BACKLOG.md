@@ -2,7 +2,7 @@
 
 The broad competitor scan is complete enough for the prototype. Future research should answer implementation/design questions.
 
-**Evaluation gate (2026-08-22):** First-level macros Busy / Groove / Rotate / Vary now satisfy persistence round-trips (see generator tests). Generator musical tuning can proceed; still harden cluster-pole quality, Busy staircase feel, and Level C path-independence.
+**Evaluation gate (2026-08-22, D8 2026-08-26):** First-level macros Busy / Groove / Rotate / Swing / Vary satisfy persistence round-trips. Groove cluster pole is role-metrical (Slice 1). Generated velocity is metrical (Slice 2). Density park uses metric/role keep-score with LIFO restore (Slice 3). Swing is a non-destructive 8th-note warp (Slice 4 / D5). MIDI cycle capture is adapter-only (Slice 5 / D6). Level C path-independence is **not required** for v1 (D8).
 
 ## 1. Incremental rhythm generation under hard constraints
 

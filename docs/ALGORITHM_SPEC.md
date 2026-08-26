@@ -36,7 +36,7 @@ Three levels; the product requires **A** and **B**. **C** is desirable but secon
 - ~~Mutate/Groove results discarded by Busy~~ → latent restore + Groove morphs latent;
 - ~~tests assert density/phases only~~ → round-trips assert ids + velocities + phases.
 
-Remaining research: Euclidean continuum musical tuning (cluster pole quality), Busy staircase feel, path-independence (Level C) across mixed macro orderings.
+Remaining research: path-independence (Level C) is **not required** (D8). Cluster pole is role-metrical (Slice 1). Generated velocity is metrical (Slice 2). Density park uses metric/role keep-score with LIFO restore (Slice 3).
 
 ## 2. Data representation
 
@@ -50,9 +50,9 @@ For snapped rings:
 
 Rotation should be a separate ring transform when possible:
 
-`displayedPhase = wrap(p + rotation)`
+`displayedPhase = wrap(p + swingOffset(p, swing, beatsPerCycle) + rotation)`
 
-where `rotation ∈ [0,1)` is a continuous phase offset. The subdivision grid stays fixed; rotation turns hits under it. This is non-destructive: hit phases are not rewritten when rotating.
+where `rotation ∈ [0,1)` is a continuous phase offset and `swing ∈ [-1, 1]` is 8th-note shuffle (D5). Swing is computed from **authored** phase; rotation is applied after so spinning the object does not re-shuffle hits against 12 o’clock. The subdivision grid stays fixed; rotation and swing turn hits under it. These are non-destructive: hit phases are not rewritten.
 
 ## 3. Density reconciliation
 
@@ -71,25 +71,85 @@ This means density `k → k+1` changes only one event.
 ### Reduce density
 
 1. never remove pinned/manual events automatically;
-2. among unpinned hits, estimate each hit’s structural importance;
-3. remove the least costly/redundant hit;
+2. among unpinned hits, score structural importance (`densityKeepScore`):
+   nearest-neighbor uniqueness + normalized metric weight + role fit;
+3. park the lowest-scoring hit into `latentHits` (LIFO stack);
 4. repeat until target reached.
+
+Restore on density increase pops `latentHits` last-in-first-out **before** creating new hits. Changing *which* hit is parked does not break Busy A→B→A as long as restore remains a stack of those identities. Do not rematerialize-from-pins for exploration.
 
 If pinned hits exceed requested density, preserve them and expose that the requested density is over-constrained rather than silently deleting user work.
 
+### Generated velocity (Slice 2)
+
+New hits from `createGeneratedHit` / `materializeDensity` / density growth:
+
+`velocity = clamp(baseVelocityFromWeight(step) + residual)`
+
+- `baseVelocityFromWeight` maps LHL `normalizedMetricWeight` into `[0.52, 0.92]` so the bar downbeat is brightest.
+- `residual = (deterministic01(seed, ringId, step, "velocity") − 0.5) × 0.1` (span ~0.10 so weight remains the signal).
+- Groove, Busy, Rotate, and Mutate **do not** rewrite velocities of existing hits. Park/restore keeps the parked identity’s velocity.
+- Manual velocity edits still pin the hit. There is no live “Re-accent” command in this slice.
+
 ## 4. Distribution / Groove
 
-Groove/Distribution is an invertible continuum:
+Groove/Distribution is an invertible continuum (D1, Slice 1):
 
-- even pole: Euclidean/maximally-even placement on free steps (pins occupy constrained steps);
-- cluster pole: free steps nearest the downbeat;
-- `phase = lerp(cluster, even, distribution) + grooveResidual`.
+- cluster pole: **role-metrical** free steps from `roleStepScore` (kick → strong beats, snare/clap → backbeat, hats → offbeat fill, tom → downbeats, rim → “and”s). Downbeat-distance ranking is fallback only for an unknown sound;
+- away pole: Euclidean/maximally-even placement on free steps (pins occupy constrained steps), rotated so the first onset occupies the first free step, **only when that set is a different interval necklace** from the cluster. **If Euclidean is a rotation of the role skeleton** (same wrapping IOIs — snare `[4,12]` vs `[0,8]` on 16ths, hat four-and vs beats, kick `E(4,16)` vs 4-on-the-floor), replace it with a weak-before-strong set: keep the strongest half of the cluster, anticipate the rest by an 8th (binary) or one tatum (triplet). If that 8th is a multiple of the cluster spacing (kick every-2 on 32nds), use one tatum instead. The test is necklace identity, not set identity. Groove must change inter-onset distances whenever `2 ≤ k ≤ n−2`; a lone hit may only move; full-grid / all-pinned may stay put;
+- `phase = lerp(cluster, away, distribution) + grooveResidual`.
 
-Storage `distribution` is **evenness** (`1` = even, `0` = cluster). The UI Groove knob presents the complementary amount (`grooveAmount = 1 − distribution`) so turning Groove up moves toward the cluster pole.
+Storage `distribution` is **evenness** (`1` = away pole, `0` = characteristic / role-cluster). The UI Groove knob presents the complementary amount (`grooveAmount = 1 − distribution`) so turning Groove up moves toward the role pole. Caption: “even ↔ characteristic” (away is Euclidean when that is a different shape).
 
-`syncGrooveResiduals` runs after non-Groove phase authorship (density, mutate, drag, manual) so residuals capture the durable deviation. Groove itself only reapplies the continuum; it does not rewrite residuals.
+Density growth `candidateScore` mixes the same evenness vs role weights plus a tiny seeded tie-break. First-onset downbeat bias applies only to kick and tom.
+
+Default kick/snare/clap/tom/rim profiles use `rotation: 0` and `distribution: 0` so Play is a beat without a snare rotation hack. Hat stays near even (`distribution: 0.92`). Global Groove still writes one evenness number to every ring; each ring’s cluster pole is role-specific (D4).
+
+`syncGrooveResiduals` runs after non-Groove phase authorship (density, mutate, drag, manual) so residuals capture the durable deviation. Groove itself only reapplies the continuum; it does not rewrite residuals. New rings are placed onto the current continuum so Play is not locked off-pole by density-placement residuals. Groove morphs **audible** unpinned hits; parked `latentHits` keep their phases (Busy restore) and occupy steps so Groove does not stack on them.
 
 Snapped rings resolve continuum results onto unique subdivision steps deterministically so Busy park/restore remains identity-safe.
+
+## 4b. Swing (Slice 4, D5)
+
+`swingOffset` in `src/lib/swing.ts` warps each beat of **authored** phase as a pair of 8ths. Every onset moves when swing ≠ 0: cycle downbeat least, other beat onsets more, offbeat 8ths most. Negative rushes. Rotation is added after that offset. Groove / Density / Mutate operate on unswung `hit.phase`. Audio and MIDI capture use `displayedPhase` so export matches playback.
+
+## 4a. Metrical weight and role scores (Slice 0–1, 2026-08-26)
+
+Helpers in `meter-weight.ts`, `roles.ts`, and `rhythm-metrics.ts`. Slice 1 **uses** `roleStepScore` / `rankStepsForRole` for the Groove cluster pole and density `candidateScore`. Slice 2 uses `generatedVelocity` from metric weight. Slice 3 uses metric weight and role fit in density park. These functions are deterministic and have no DOM / Svelte / Nexus imports.
+
+### Metric weight (`src/lib/meter-weight.ts`)
+
+`metricWeight(step, resolution, beatsPerBar, stepsPerBeat)` is an LHL-style hierarchy: how many nested pulse levels include that step. The bar downbeat is always highest.
+
+- Binary meters split periods by 2 (4/4 16ths: bar → half → beat → 8th → 16th).
+- Odd meters (3/4, 5/4, 7/4) have **no** half-bar level.
+- Triplet grids (`stepsPerBeat` 3, 6, 12) follow the *effective* step grid: the beat splits by 3, then by 2 if needed — not an assumed 16th grid.
+
+Predicates: `isBeatStep`, `isBackbeatStep` (v1 3–8/4 frames), `isAndStep` (binary mid-beat “and”; last third of a triplet beat).
+
+**Source fact:** Longuet-Higgins & Lee, “The Rhythmic Interpretation of Monophonic Music,” *Music Perception* 1(4), 1984. **Project inference:** backbeat mapping for 3/5/6/7/4 and triplet “and”s; integer depth rather than LHL’s original parsing procedure.
+
+### Role scores (`src/lib/roles.ts`)
+
+`roleStepScore(sound, step, meter)` is a **soft** preference in ~[0, 1] (D3). Pins always win; a full role slot never blocks density.
+
+| Sound | Cluster-pole preference (D1) |
+|---|---|
+| kick | strong beats, bar downbeat highest |
+| snare / clap | backbeat (2 and 4 in 4/4 16ths) |
+| hat | offbeat “and”s / fill — must not collapse onto step 0 |
+| tom | downbeats of the ring’s effective meter |
+| rim | offbeat “and”s |
+
+### Evenness and syncopation (`src/lib/rhythm-metrics.ts`)
+
+- `evenness(onsets, steps)`: Toussaint pairwise **unit-circle chord** lengths, divided by the regular *k*-gon mean so a perfectly even *k*-set scores 1. Euclidean `E(k,n)` is at least as even as clustered-to-downbeat. Empty / singleton patterns score 1.
+- `syncopationScore`: LHL 1984 — for each onset, scan forward to the next onset (circular); the first rest that is metrically stronger adds `weight(rest) − weight(onset)`.
+- `interOnsetIntervals`: wrapping step gaps. Groove uses necklace identity of these gaps to decide whether Euclidean is a different shape from the role skeleton.
+
+**Not chosen:** Keith (1991) syncopation. One oracle only; LHL shares the weight function. Slice 9 may reuse this score; it must not silently switch to Keith.
+
+**Oracles:** tests compare `euclideanOnsets` necklaces to published Toussaint/Bjorklund patterns and to `euclidean-rhythms` (`getPattern`) as a **dev/test-only** import. Bresenham vs Bjorklund may differ by rotation; comparison is interval-necklace identity. That package is not part of the app bundle or the live generator.
 
 ## 5. Euclidean rhythms as one useful endpoint
 
@@ -198,7 +258,7 @@ Highest priority:
 
 1. continuous, stable Distribution mapping;
 2. best-next-hit algorithm for density growth;
-3. least-destructive removal score;
+3. ~~least-destructive removal score~~ → Slice 3 `densityKeepScore` (crowding + metric weight + role fit; LIFO restore);
 4. pattern-preserving resolution transforms;
 5. over-constrained override behavior;
 6. meaningful global “simplify/intensify” transforms;

@@ -11,6 +11,7 @@ import {
   euclideanOnsets,
   isDensityOverConstrained,
   makeDefaultRing,
+  makeRingFromSound,
   morphDistribution,
   mutateAllRings,
   mutateRing,
@@ -24,6 +25,7 @@ import {
   canUndoMutateAll,
 } from "../src/lib/generator"
 import { DEFAULT_METER_FRAME, effectiveResolution, type MeterFrame } from "../src/lib/meter"
+import { evenness, interOnsetIntervals, sameIntervalNecklace } from "../src/lib/rhythm-metrics"
 
 function hitFingerprint(hits: { id: string; phase: number; velocity: number; chance: number }[]) {
   return [...hits]
@@ -34,6 +36,12 @@ function hitFingerprint(hits: { id: string; phase: number; velocity: number; cha
       chance: hit.chance,
     }))
     .sort((a, b) => a.id.localeCompare(b.id))
+}
+
+function hitSteps(ring: { hits: { phase: number }[]; resolution: number }): number[] {
+  return ring.hits
+    .map((hit) => Math.round(hit.phase * ring.resolution) % ring.resolution)
+    .sort((a, b) => a - b)
 }
 
 describe("generator preservation", () => {
@@ -392,5 +400,252 @@ describe("meter frame inheritance", () => {
     expect(next.subdivision).toBe(8)
     expect(next.resolution).toBe(32)
     expect(next.density).toBe(8)
+  })
+})
+
+describe("role-metrical Groove", () => {
+  it("places default kick 4-on-the-floor and snare on 2 and 4 at rotation 0", () => {
+    const kick = makeDefaultRing(0, 11)
+    const snare = makeDefaultRing(1, 11)
+    expect(kick.rotation).toBe(0)
+    expect(snare.rotation).toBe(0)
+    expect(hitSteps(kick)).toEqual([0, 4, 8, 12])
+    expect(hitSteps(snare)).toEqual([4, 12])
+  })
+
+  it("keeps kick on beats at the cluster pole", () => {
+    const kick = morphDistribution({ ...makeDefaultRing(0, 13), distribution: 0 }, 13)
+    expect(hitSteps(kick)).toEqual([0, 4, 8, 12])
+  })
+
+  it("keeps snare on backbeats at the cluster pole, not 1 and 3", () => {
+    const snare = morphDistribution({ ...makeDefaultRing(1, 13), distribution: 0 }, 13)
+    expect(hitSteps(snare)).toEqual([4, 12])
+    expect(hitSteps(snare)).not.toEqual([0, 8])
+  })
+
+  it("does not collapse hats onto step 0 at the cluster pole", () => {
+    const hat = makeRingFromSound("hat", 2, 17)
+    const clustered = morphDistribution({ ...hat, distribution: 0 }, 17)
+    const even = morphDistribution({ ...hat, distribution: 1 }, 17)
+    expect(hitSteps(clustered)).not.toContain(0)
+    expect(evenness(hitSteps(even), even.resolution)).toBeGreaterThanOrEqual(
+      evenness(hitSteps(clustered), clustered.resolution),
+    )
+  })
+
+  it("keeps a pinned snare on a non-role step while unpinned hits move", () => {
+    const snare = makeDefaultRing(1, 19)
+    const pinnedId = snare.hits[0].id
+    const pinned = {
+      ...snare,
+      hits: snare.hits.map((hit) =>
+        hit.id === pinnedId ? { ...hit, phase: 0, pinned: true, grooveResidual: 0 } : hit,
+      ),
+    }
+    const even = morphDistribution({ ...pinned, distribution: 1 }, 19)
+    const pinnedHit = even.hits.find((hit) => hit.id === pinnedId)
+    expect(pinnedHit?.phase).toBe(0)
+    expect(pinnedHit?.pinned).toBe(true)
+    const unpinned = even.hits.filter((hit) => !hit.pinned)
+    expect(unpinned.length).toBeGreaterThan(0)
+    expect(unpinned.every((hit) => Math.round(hit.phase * even.resolution) % even.resolution !== 0)).toBe(
+      true,
+    )
+  })
+
+  it("even pole anticipates kick 2 and 4 instead of a silent 4-on-the-floor lerp", () => {
+    const clustered = morphDistribution({ ...makeDefaultRing(0, 13), distribution: 0 }, 13)
+    const even = morphDistribution({ ...makeDefaultRing(0, 13), distribution: 1 }, 13)
+    expect(hitSteps(clustered)).toEqual([0, 4, 8, 12])
+    expect(hitSteps(even)).not.toEqual(hitSteps(clustered))
+    expect(hitSteps(even)).toEqual([0, 2, 8, 10])
+    expect(sameIntervalNecklace(hitSteps(clustered), hitSteps(even), 16)).toBe(false)
+  })
+
+  it("snare Groove on 16ths changes IOIs, not only rotation", () => {
+    const cluster = morphDistribution({ ...makeDefaultRing(1, 13), distribution: 0 }, 13)
+    const away = morphDistribution({ ...makeDefaultRing(1, 13), distribution: 1 }, 13)
+    expect(hitSteps(cluster)).toEqual([4, 12])
+    expect(hitSteps(away)).not.toEqual([0, 8])
+    expect(interOnsetIntervals(hitSteps(cluster), 16).sort((a, b) => a - b)).toEqual([8, 8])
+    expect(sameIntervalNecklace(hitSteps(cluster), hitSteps(away), 16)).toBe(false)
+    expect(hitSteps(away)).toEqual([4, 10])
+  })
+
+  it("clap Groove on 16ths is the same necklace rule as snare, not a rotation", () => {
+    const cluster = morphDistribution({ ...makeRingFromSound("clap", 3, 13), distribution: 0 }, 13)
+    const away = morphDistribution({ ...makeRingFromSound("clap", 3, 13), distribution: 1 }, 13)
+    expect(hitSteps(cluster)).toEqual([4, 12])
+    expect(sameIntervalNecklace(hitSteps(cluster), hitSteps(away), 16)).toBe(false)
+  })
+
+  it("hat even pole is straight 8ths, not a rotation of 16th offbeats", () => {
+    const hat = makeRingFromSound("hat", 2, 17)
+    const even = morphDistribution({ ...hat, distribution: 1 }, 17)
+    expect(hitSteps(even)).toEqual([0, 2, 4, 6, 8, 10, 12, 14])
+  })
+
+  it("global Groove toward even changes kick–snare interlocking, not a shared rotation", () => {
+    const start = [makeDefaultRing(0, 31), makeDefaultRing(1, 31)]
+    expect(hitSteps(start[0])).toEqual([0, 4, 8, 12])
+    expect(hitSteps(start[1])).toEqual([4, 12])
+    const even = applyGlobalDistribution(start, 1, 31)
+    expect(hitSteps(even[0])).not.toEqual([0, 4, 8, 12])
+    expect(sameIntervalNecklace(hitSteps(even[1]), [4, 12], 16)).toBe(false)
+    expect(hitSteps(even[1])).not.toEqual([0, 8])
+  })
+
+  it("writes the same Groove value globally but not the same steps per role", () => {
+    const rings = applyGlobalDistribution(
+      [makeDefaultRing(0, 23), makeDefaultRing(1, 23)],
+      0,
+      23,
+    )
+    expect(rings.every((ring) => ring.distribution === 0)).toBe(true)
+    expect(hitSteps(rings[0])).toEqual([0, 4, 8, 12])
+    expect(hitSteps(rings[1])).toEqual([4, 12])
+    expect(hitSteps(rings[0])).not.toEqual(hitSteps(rings[1]))
+  })
+
+  it("kick Groove still morphs on a lone downbeat and on 8th / 3/4 grids", () => {
+    const lone = reconcileDensity({ ...makeDefaultRing(0, 43), density: 1 }, 43)
+    const loneCluster = morphDistribution({ ...lone, distribution: 0 }, 43)
+    const loneEven = morphDistribution({ ...lone, distribution: 1 }, 43)
+    expect(hitSteps(loneCluster)).toEqual([0])
+    expect(hitSteps(loneEven)).not.toEqual([0])
+
+    const eighths: MeterFrame = { beatsPerBar: 4, subdivision: 2, triplet: false, bars: 1 }
+    const eighthCluster = morphDistribution(
+      { ...makeDefaultRing(0, 41, eighths), distribution: 0 },
+      41,
+      eighths,
+    )
+    const eighthEven = morphDistribution(
+      { ...makeDefaultRing(0, 41, eighths), distribution: 1 },
+      41,
+      eighths,
+    )
+    expect(eighthCluster.resolution).toBe(8)
+    expect(hitSteps(eighthEven)).not.toEqual(hitSteps(eighthCluster))
+
+    const threeFour: MeterFrame = { beatsPerBar: 3, subdivision: 4, triplet: false, bars: 1 }
+    const threeCluster = morphDistribution(
+      { ...makeDefaultRing(0, 47, threeFour), distribution: 0 },
+      47,
+      threeFour,
+    )
+    const threeEven = morphDistribution(
+      { ...makeDefaultRing(0, 47, threeFour), distribution: 1 },
+      47,
+      threeFour,
+    )
+    expect(threeCluster.resolution).toBe(12)
+    expect(hitSteps(threeEven)).not.toEqual(hitSteps(threeCluster))
+  })
+
+  it("Groove A→B→A restores ids, phases, and velocities", () => {
+    const rings = [makeDefaultRing(0, 29), makeDefaultRing(1, 29)]
+    const atA = applyGlobalDistribution(rings, 0, 29)
+    const fp = atA.map((ring) => hitFingerprint(ring.hits))
+    const atB = applyGlobalDistribution(atA, 1, 29)
+    const back = applyGlobalDistribution(atB, 0, 29)
+    expect(back.map((ring) => hitFingerprint(ring.hits))).toEqual(fp)
+  })
+})
+
+describe("metrical default velocity", () => {
+  it("assigns the same velocity for the same seed, ring, and step", () => {
+    const ring = makeDefaultRing(0, 123)
+    const a = reconcileDensity({ ...ring, density: ring.density + 1 }, 123)
+    const b = reconcileDensity({ ...ring, density: ring.density + 1 }, 123)
+    const before = new Set(ring.hits.map((hit) => hit.id))
+    const newA = a.hits.find((hit) => !before.has(hit.id))
+    const newB = b.hits.find((hit) => !before.has(hit.id))
+    expect(newA).toBeDefined()
+    expect(newB).toBeDefined()
+    expect(newA?.phase).toBe(newB?.phase)
+    expect(newA?.velocity).toBe(newB?.velocity)
+  })
+
+  it("gives kick beat 1 a higher velocity than an offbeat on 16ths", () => {
+    const kick = makeDefaultRing(0, 55)
+    const denser = reconcileDensity({ ...kick, density: 8 }, 55)
+    const velAt = (step: number): number | undefined =>
+      denser.hits.find((hit) => Math.round(hit.phase * denser.resolution) % denser.resolution === step)
+        ?.velocity
+    const offbeat = denser.hits.find((hit) => {
+      const step = Math.round(hit.phase * denser.resolution) % denser.resolution
+      return step % 4 !== 0
+    })
+    expect(velAt(0)).toBeDefined()
+    expect(offbeat).toBeDefined()
+    expect(velAt(0)!).toBeGreaterThan(offbeat!.velocity)
+  })
+
+  it("does not rewrite surviving velocities on Groove or Busy morphs", () => {
+    const ring = makeDefaultRing(0, 61)
+    const byId = new Map(ring.hits.map((hit) => [hit.id, hit.velocity]))
+    const grooved = morphDistribution({ ...ring, distribution: 1 }, 61)
+    for (const hit of grooved.hits) {
+      expect(hit.velocity).toBe(byId.get(hit.id))
+    }
+    const sparse = reconcileDensity({ ...ring, density: 1 }, 61)
+    const restored = reconcileDensity({ ...sparse, density: ring.density }, 61)
+    expect(hitFingerprint(restored.hits)).toEqual(hitFingerprint(ring.hits))
+  })
+})
+
+describe("density park by metric and role importance", () => {
+  it("parks a kick offbeat before the 4-on-the-floor skeleton", () => {
+    const kick = makeDefaultRing(0, 71)
+    expect(hitSteps(kick)).toEqual([0, 4, 8, 12])
+    const denser = reconcileDensity({ ...kick, density: 5 }, 71)
+    expect(denser.hits).toHaveLength(5)
+    const extra = hitSteps(denser).find((step) => ![0, 4, 8, 12].includes(step))
+    expect(extra).toBeDefined()
+    const sparse = reconcileDensity({ ...denser, density: 4 }, 71)
+    expect(hitSteps(sparse)).toEqual([0, 4, 8, 12])
+    expect(sparse.latentHits).toHaveLength(1)
+    expect(Math.round(sparse.latentHits[0].phase * sparse.resolution) % sparse.resolution).toBe(extra)
+  })
+
+  it("keeps the kick downbeat when sparsifying 4-on-the-floor to one hit", () => {
+    const kick = makeDefaultRing(0, 73)
+    const sparse = reconcileDensity({ ...kick, density: 1 }, 73)
+    expect(hitSteps(sparse)).toEqual([0])
+  })
+
+  it("parks a snare on 1 before a snare on the backbeat", () => {
+    const snare = makeDefaultRing(1, 79)
+    expect(hitSteps(snare)).toEqual([4, 12])
+    const withDownbeat = {
+      ...snare,
+      density: 2,
+      hits: [
+        ...snare.hits,
+        {
+          ...snare.hits[0],
+          id: "extra-downbeat",
+          phase: 0,
+          pinned: false,
+          grooveResidual: 0,
+        },
+      ],
+    }
+    const sparse = reconcileDensity(withDownbeat, 79)
+    expect(hitSteps(sparse)).toEqual([4, 12])
+    expect(sparse.hits.some((hit) => hit.id === "extra-downbeat")).toBe(false)
+    expect(sparse.latentHits.some((hit) => hit.id === "extra-downbeat")).toBe(true)
+  })
+
+  it("never parks a pinned offbeat even when it is the least important step", () => {
+    const kick = makeDefaultRing(0, 83)
+    const added = addManualHit(kick, 1 / kick.resolution)
+    expect(added.hit?.pinned).toBe(true)
+    const pinnedId = added.hit!.id
+    const sparse = reconcileDensity({ ...added.ring, density: added.ring.hits.length - 1 }, 83)
+    expect(sparse.hits.some((hit) => hit.id === pinnedId && hit.pinned)).toBe(true)
+    expect(sparse.latentHits.every((hit) => hit.id !== pinnedId)).toBe(true)
   })
 })

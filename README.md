@@ -65,7 +65,7 @@ Stack: Svelte 5 (runes), Vite 8, TypeScript. UI in `src/components/`; domain/aud
 
 - global BPM and cycle length;
 - all rings share one revolution duration;
-- per-ring resolution, density, distribution, rotation, and variation;
+- per-ring resolution, density, distribution, rotation, swing, and variation;
 - two useful default rings (kick + snare);
 - add/remove rings with useful default sounds and generated patterns;
 - continuous playback while editing;
@@ -74,6 +74,7 @@ Stack: Svelte 5 (runes), Vite 8, TypeScript. UI in `src/components/`; domain/aud
 - per-hit velocity (brightness / tint) and chance (pattern fill);
 - manual changes pin a hit so later generation attempts to preserve it;
 - random and deterministic seeded probability modes;
+- one-cycle MIDI export (GM drums);
 - **Orbit Synth** — built-in Web Audio percussion (default kit, no asset dependency);
 - optional sample kits with verified licenses (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)).
 

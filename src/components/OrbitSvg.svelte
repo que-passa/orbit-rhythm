@@ -1,6 +1,7 @@
 <script lang="ts">
   import Playhead from "./Playhead.svelte"
   import RingGroup from "./RingGroup.svelte"
+  import { ringPaintOrder } from "$lib/geometry"
   import type { MeterFrame } from "$lib/meter"
   import type { Ring } from "$lib/types"
 
@@ -29,6 +30,7 @@
   } = $props()
 
   const ringCount = $derived(rings.length)
+  const paintOrder = $derived(ringPaintOrder(rings))
 </script>
 
 <svg
@@ -72,10 +74,11 @@
     </pattern>
   </defs>
 
-  {#each rings as ring, index (ring.id)}
+  {#each paintOrder as item (item.ring.id)}
     <RingGroup
-      {ring}
-      {index}
+      ring={item.ring}
+      index={item.index}
+      layoutIndex={item.layoutIndex}
       {ringCount}
       {selectedRingId}
       {selectedHitId}

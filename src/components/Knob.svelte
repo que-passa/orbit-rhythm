@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    isRotateField,
+    isFineDragField,
     knobNorm,
     KNOB_DRAG_PX,
     quantize,
@@ -48,7 +48,7 @@
 
   const t = $derived(knobNorm(value, min, max))
   const arc = $derived((t * 75).toFixed(2))
-  const rotate = $derived(isRotateField(field))
+  const rotate = $derived(isFineDragField(field))
   const colors = $derived(
     accent
       ? ringControlColors(accent)
@@ -139,6 +139,7 @@
   aria-valuemin={min}
   aria-valuemax={max}
   aria-valuenow={value}
+  aria-valuetext={display}
   bind:this={controlEl}
   onpointerdown={onPointerDown}
   onpointermove={onPointerMove}
@@ -204,7 +205,7 @@
   .knob-meter-track,
   .knob-meter-value {
     fill: none;
-    stroke-width: 9;
+    stroke-width: var(--dial-stroke-width, 7);
     stroke-linecap: butt;
     transform: rotate(135deg);
     transform-origin: 28px 28px;
