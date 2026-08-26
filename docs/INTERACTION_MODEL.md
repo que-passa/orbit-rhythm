@@ -9,9 +9,10 @@ The product has three nested control levels.
 Primary exploration surface for discovery:
 
 - Busy / intensity (scale densities across rings, preserve relative roles)
-- Groove / distribution (shared even↔cluster morph)
+- Groove / distribution (shared characteristic↔away morph; cluster pole is per-role; away is Euclidean only when it is a different necklace)
+- Swing (shared 8th-note offbeat warp of authored phase; Rotate spins the result)
 - Whole-object rotation (shared phase delta)
-- Variation amount + Mutate all
+- Variation amount; dice fires Vary, refresh restores the mutate-chain anchor (both sit on the Vary knob)
 - Global transport and tempo/cycle controls
 
 Ring-level surgery is secondary to these macros.
@@ -22,6 +23,7 @@ Selected-layer detail when one voice needs correction:
 
 - Density
 - Distribution
+- Swing
 - Rotation
 - Meter / Sub (Follow global, or lock a local override)
 - Variation
@@ -66,6 +68,12 @@ Do not force a cryptic gesture simply to keep controls “on the circle.”
 ## 3. Selection and inspectability
 
 Global readability may require learning, but local inspectability must be immediate.
+
+**Enter ring level:** layer tab, click a ring lane, click a hit, digits `1`–`n` (inner = 1), or Left/Right (also `[` / `]`) to cycle All ↔ inner → outer.
+
+**Exit ring level:** click All, re-click the selected tab, Escape (clears hit first, then ring), or click empty stage — not a ring lane. Clicking a ring body never exits; it stays on that ring so the empty arc can later rotate. If Remove is armed (SURE?), the next exit/deselect cancels the confirm and keeps the ring selected.
+
+**Continuity:** radii do not change on select. Selection is opacity and accent, not size. The top cycle header spans the full device width; BPM / Bars share the layer tabs’ left inset. The left layer rail has a reserved width below that header so object ↔ ring chrome cannot shrink the circle horizontally; the control dock and top cycle header keep reserved height so knobs cannot shrink it vertically. Mute (slashed speaker) and Remove (trash) overflow the rail and do not change its width.
 
 When a user hovers or selects a ring/hit:
 
@@ -116,13 +124,13 @@ Parameter changes should feel like continuous transformations of one object.
 
 ### Density
 
-Change event count incrementally.
+Change event count incrementally. Reducing density parks the least structurally important unpinned hit (weak/redundant vs. downbeat/role skeleton); restoring density pops parked identities LIFO before creating new ones.
 
 ### Distribution
 
 Move unpinned events toward a new spacing regime with minimum necessary displacement.
 
-UI Groove knobs present the complementary amount (`1 − distribution`): higher Groove → more clustered; storage remains evenness.
+UI Groove knobs present the complementary amount (`1 − distribution`): higher Groove → more characteristic for each voice (kick on strong beats, snare on backbeat, hats offbeat — not piled on the downbeat); storage remains evenness. Caption: even ↔ characteristic. The away pole is Euclidean only when that necklace differs from the role skeleton; otherwise it is a weak-before-strong displacement so Groove cannot collapse to Rotate.
 
 ### Meter / Sub (resolution)
 
@@ -134,7 +142,11 @@ Bound number and displacement of mutated events.
 
 ### Rotation
 
-Apply a global phase transform to the ring. It should not erase manual edits.
+Apply a global phase transform to the ring. It should not erase manual edits. It spins the **current** pattern (including swing) against the fixed 12 o’clock grid; it must not re-shuffle or re-groove hits as a function of the new angle.
+
+### Swing
+
+Delay or rush the authored pattern (phase 0 = beat 1). Every hit moves: downbeat least, other beats more, offbeat 8ths shuffle most. Rotation is applied after, so the feel travels with the pattern. Does not pin hits or rewrite authored phase. Object and ring knobs; label is Swing, not Groove.
 
 ## 7. Probability visualization
 
@@ -147,7 +159,7 @@ Open design questions:
 - whether 100% should be solid and 0% outline-only;
 - how selected/triggered state coexists with the pattern.
 
-Velocity uses brightness / tint on a fixed-size pad so chance (pattern) and velocity do not compete for one channel.
+Velocity uses brightness / tint on a fixed-size pad so chance (pattern) and velocity do not compete for one channel. Generated hits start with metrical accent (downbeats brighter) plus a narrow seeded residual; manual velocity still pins.
 
 ## 8. Playback visualization
 
@@ -171,6 +183,8 @@ On Add Ring:
 3. insert immediately into playback;
 4. make the new ring selected/inspectable;
 5. avoid requiring setup before sound is heard.
+
+New rings **append** to `rings[]` (seeds stay stable). Layer tabs and radii follow kit role (kick inner … hat outer). The left rail stacks Add, then outer…inner, then **All** at the bottom (default). A snare added after a hat still sits between kick and hat.
 
 ## 10. Things to user-test rather than decide by theory
 

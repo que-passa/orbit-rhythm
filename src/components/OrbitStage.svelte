@@ -2,9 +2,10 @@
   import { onMount } from "svelte"
   import OrbitHub from "./OrbitHub.svelte"
   import OrbitSvg from "./OrbitSvg.svelte"
-  import { playheadArcPath, playheadProgressPercent } from "$lib/geometry"
+  import { playheadArcPath, playheadOriginDegrees, playheadProgressPercent } from "$lib/geometry"
   import { clamp } from "$lib/labels"
   import { displayedPhase } from "$lib/generator"
+  import { cycleBeats } from "$lib/meter"
   import {
     isTypingTarget,
     nearestHitOnRing,
@@ -75,6 +76,10 @@
           "--hub-progress",
           String(playheadProgressPercent(phase, playheadResolution)),
         )
+        hubEl.style.setProperty(
+          "--hub-from",
+          `${playheadOriginDegrees(playheadResolution)}deg`,
+        )
       }
 
       frameId = requestAnimationFrame(tick)
@@ -94,7 +99,7 @@
     const hit = ring?.hits.find((candidate) => candidate.id === hitId)
     if (!ring || !hit) return
 
-    if (tryCellDoubleClick(ring, displayedPhase(ring, hit), event.timeStamp)) return
+    if (tryCellDoubleClick(ring, displayedPhase(ring, hit, cycleBeats(project.meterFrame())), event.timeStamp)) return
 
     project.selectRing(ringId, hitId)
     dragHit = {
@@ -114,7 +119,12 @@
     if (!svgEl) return
     if ((event.target as Element | null)?.closest?.(".hit-target")) return
 
-    const pick = nearestRingFromPointer(svgEl, event, project.state.rings)
+    const pick = nearestRingFromPointer(
+      svgEl,
+      event,
+      project.state.rings,
+      project.state.selectedRingId,
+    )
     if (!pick) {
       if (project.state.selectedRingId) project.clearSelection()
       return
@@ -124,18 +134,8 @@
 
     if (tryCellDoubleClick(ring, phase, event.timeStamp)) return
 
-    const existing = nearestHitOnRing(ring, phase)
-    if (existing) {
-      project.selectRing(ring.id, existing.id)
-      return
-    }
-
-    if (project.state.selectedRingId === ring.id) {
-      project.clearSelection()
-      return
-    }
-
-    project.selectRing(ring.id)
+    const existing = nearestHitOnRing(ring, phase, cycleBeats(project.meterFrame()))
+    project.selectRing(ring.id, existing?.id ?? null)
   }
 
   function onWindowPointerMove(event: PointerEvent): void {
@@ -166,6 +166,10 @@
       if (event.defaultPrevented) return
       if (document.querySelector(".field-select.is-open")) return
       if (isTypingTarget(event.target)) return
+      if (project.cancelArmedRemove()) {
+        event.preventDefault()
+        return
+      }
       if (project.state.selectedHitId) {
         event.preventDefault()
         project.clearHitSelection()
@@ -182,6 +186,32 @@
       if (!project.state.selectedHitId) return
       event.preventDefault()
       project.removeSelectedHit()
+      return
+    }
+
+    if (isTypingTarget(event.target)) return
+    if (event.target instanceof Element && event.target.closest(".knob-shell, .field-select, .bpm-control, .add-ring-select, .settings-menu")) {
+      return
+    }
+    if (document.querySelector(".field-select.is-open, .settings-menu.is-open")) return
+
+    if (event.key === "ArrowLeft" || event.key === "[") {
+      event.preventDefault()
+      project.selectAdjacentRing(-1)
+      return
+    }
+    if (event.key === "ArrowRight" || event.key === "]") {
+      event.preventDefault()
+      project.selectAdjacentRing(1)
+      return
+    }
+
+    if (event.key >= "1" && event.key <= "9" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      const tabIndex = Number(event.key) - 1
+      if (tabIndex < project.state.rings.length) {
+        event.preventDefault()
+        project.selectRingAtTab(tabIndex)
+      }
     }
   }
 </script>

@@ -1,10 +1,12 @@
 import { createContext } from "svelte"
 import { AudioEngine } from "$lib/audio"
+import { adjacentRingSelection, ringPaintOrder } from "$lib/geometry"
 import {
   addManualHit,
   applyGlobalDistribution,
   applyGlobalIntensity,
   applyGlobalRotationDelta,
+  applyGlobalSwingDelta,
   applyGlobalVariationAmount,
   applyMeterFrameToRings,
   busyAnchorFromDensity,
@@ -67,6 +69,8 @@ function createInitialState(): ProjectState {
 export class ProjectController {
   state = $state.raw(createInitialState())
   playing = $state(false)
+  /** Ring id waiting for a second Remove click. Ephemeral UI, not project state. */
+  removeArmedId = $state<string | null>(null)
 
   readonly audio: AudioEngine
 
@@ -227,6 +231,9 @@ export class ProjectController {
     ) {
       return
     }
+    if (this.removeArmedId && this.removeArmedId !== selection.selectedRingId) {
+      this.removeArmedId = null
+    }
     this.state = { ...this.state, ...selection }
   }
 
@@ -239,9 +246,45 @@ export class ProjectController {
     this.selectRing(ringId)
   }
 
+  /** Cycle layer tabs All ↔ inner → outer (same as ring radii). */
+  selectAdjacentRing = (delta: -1 | 1): void => {
+    const nextId = adjacentRingSelection(this.state.rings, this.state.selectedRingId, delta)
+    if (nextId === this.state.selectedRingId) return
+    if (!nextId) {
+      this.clearSelection()
+      return
+    }
+    this.selectRing(nextId)
+  }
+
+  /** Digit 1…n → that tab (inner = 1). */
+  selectRingAtTab = (tabIndex: number): void => {
+    const ring = ringPaintOrder(this.state.rings)[tabIndex]?.ring
+    if (!ring) return
+    this.selectRing(ring.id)
+  }
+
   clearSelection = (): void => {
+    if (this.cancelArmedRemove()) return
     if (!this.state.selectedRingId && !this.state.selectedHitId) return
     this.state = { ...this.state, selectedRingId: null, selectedHitId: null }
+  }
+
+  /** Dismiss a pending Remove confirm without changing selection. */
+  cancelArmedRemove = (): boolean => {
+    if (!this.removeArmedId) return false
+    this.removeArmedId = null
+    return true
+  }
+
+  /** First click arms Remove; second click deletes. */
+  requestRemoveSelectedRing = (): void => {
+    if (this.state.rings.length <= 1 || !this.state.selectedRingId) return
+    if (this.removeArmedId === this.state.selectedRingId) {
+      this.removeSelectedRing()
+      return
+    }
+    this.removeArmedId = this.state.selectedRingId
   }
 
   clearHitSelection = (): void => {
@@ -264,8 +307,10 @@ export class ProjectController {
         density,
         distribution: this.state.macros.distribution,
         variation: this.state.macros.variation,
+        swing: this.state.macros.swing,
       },
       ringSeed(this.state.seed, index),
+      this.meterFrame(),
     )
     const rings = [...this.state.rings, aligned]
     const selection = sanitizeSelection(rings, aligned.id, null)
@@ -291,7 +336,7 @@ export class ProjectController {
   addHitAt = (ringId: string, basePhase: number): void => {
     const ring = this.state.rings.find((candidate) => candidate.id === ringId)
     if (!ring) return
-    const result = addManualHit(ring, basePhase)
+    const result = addManualHit(ring, basePhase, this.meterFrame())
     const rings = this.state.rings.map((candidate) =>
       candidate.id === ringId ? result.ring : candidate,
     )
@@ -351,7 +396,7 @@ export class ProjectController {
   }
 
   finalizeHitDrag = (ringId: string): void => {
-    this.updateRing(ringId, (current) => syncGrooveResiduals(current))
+    this.updateRing(ringId, (current) => syncGrooveResiduals(current, this.meterFrame()))
     this.audio.invalidateHorizon()
   }
 
@@ -359,13 +404,13 @@ export class ProjectController {
 
   applyGlobalIntensity = (value: number): void => {
     const next = clamp(value, 0.05, 1)
-    const rings = applyGlobalIntensity(this.state.rings, next, this.state.seed)
+    const rings = applyGlobalIntensity(this.state.rings, next, this.state.seed, this.meterFrame())
     this.state = { ...this.state, rings, macros: { ...this.state.macros, intensity: next } }
   }
 
   applyGlobalDistribution = (grooveAmount: number): void => {
     const next = fromGrooveAmount(clamp(grooveAmount, 0, 1))
-    const rings = applyGlobalDistribution(this.state.rings, next, this.state.seed)
+    const rings = applyGlobalDistribution(this.state.rings, next, this.state.seed, this.meterFrame())
     this.state = { ...this.state, rings, macros: { ...this.state.macros, distribution: next } }
   }
 
@@ -380,6 +425,14 @@ export class ProjectController {
     this.audio.invalidateHorizon()
   }
 
+  applyGlobalSwing = (value: number): void => {
+    const next = clamp(value, -1, 1)
+    const delta = next - this.state.macros.swing
+    const rings = applyGlobalSwingDelta(this.state.rings, delta)
+    this.state = { ...this.state, rings, macros: { ...this.state.macros, swing: next } }
+    this.audio.invalidateHorizon()
+  }
+
   applyGlobalVariation = (value: number): void => {
     const next = clamp(value, 0, 1)
     const rings = applyGlobalVariationAmount(this.state.rings, next)
@@ -391,7 +444,7 @@ export class ProjectController {
     if (!ring) return
     const density = Math.round(value)
     this.updateRing(ring.id, (current) => {
-      const next = reconcileDensity({ ...current, density }, this.state.seed)
+      const next = reconcileDensity({ ...current, density }, this.state.seed, this.meterFrame())
       return {
         ...next,
         busyAnchor: busyAnchorFromDensity(next.density, this.state.macros.intensity, next.resolution),
@@ -403,7 +456,9 @@ export class ProjectController {
     const ring = this.selectedRing()
     if (!ring) return
     const next = fromGrooveAmount(clamp(grooveAmount, 0, 1))
-    this.updateRing(ring.id, (current) => morphDistribution({ ...current, distribution: next }, this.state.seed))
+    this.updateRing(ring.id, (current) =>
+      morphDistribution({ ...current, distribution: next }, this.state.seed, this.meterFrame()),
+    )
   }
 
   applyRingRotation = (value: number): void => {
@@ -411,6 +466,14 @@ export class ProjectController {
     if (!ring) return
     const next = wrapPhase(value)
     this.updateRing(ring.id, (current) => ({ ...current, rotation: next }))
+    this.audio.invalidateHorizon()
+  }
+
+  applyRingSwing = (value: number): void => {
+    const ring = this.selectedRing()
+    if (!ring) return
+    const next = clamp(value, -1, 1)
+    this.updateRing(ring.id, (current) => ({ ...current, swing: next }))
     this.audio.invalidateHorizon()
   }
 
@@ -435,7 +498,7 @@ export class ProjectController {
     const ring = this.selectedRing()
     if (!ring || ring.variation <= 0) return
     this.updateRing(ring.id, (current) =>
-      mutateRing(current, this.state.seed + (current.mutationNonce + 1) * 7919),
+      mutateRing(current, this.state.seed + (current.mutationNonce + 1) * 7919, this.meterFrame()),
     )
     this.audio.invalidateHorizon()
   }
@@ -449,7 +512,7 @@ export class ProjectController {
 
   mutateAll = (): void => {
     if (this.state.macros.variation <= 0) return
-    this.state = { ...this.state, rings: mutateAllRings(this.state.rings, this.state.seed) }
+    this.state = { ...this.state, rings: mutateAllRings(this.state.rings, this.state.seed, this.meterFrame()) }
     this.audio.invalidateHorizon()
   }
 
@@ -476,7 +539,7 @@ export class ProjectController {
         ? current.hits.map((hit) => ({ ...hit, phase: snapPhase(hit.phase, current.resolution) }))
         : current.hits
       const next = { ...current, snap, hits }
-      return snap ? syncGrooveResiduals(next) : next
+      return snap ? syncGrooveResiduals(next, this.meterFrame()) : next
     })
   }
 
@@ -519,6 +582,7 @@ export class ProjectController {
 
   removeSelectedRing = (): void => {
     if (this.state.rings.length <= 1 || !this.state.selectedRingId) return
+    this.removeArmedId = null
     const rings = this.state.rings.filter((ring) => ring.id !== this.state.selectedRingId)
     const selection = sanitizeSelection(rings, this.state.selectedRingId, this.state.selectedHitId)
     this.state = { ...this.state, rings, ...selection }
