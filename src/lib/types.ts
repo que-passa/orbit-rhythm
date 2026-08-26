@@ -115,3 +115,10 @@ export interface ProjectState {
   selectedRingId: string | null
   selectedHitId: string | null
 }
+
+/** Realized audible fire, dispatched by the audio engine for pad flash. */
+export interface OrbitHitFiredDetail {
+  ringId: string
+  hitId: string
+  when: number
+}

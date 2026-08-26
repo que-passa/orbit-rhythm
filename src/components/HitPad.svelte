@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Attachment } from "svelte/attachments"
   import {
     annularSectorPath,
     chancePattern,
@@ -8,6 +9,7 @@
     hitPadVelocityLabelLayout,
     velocityPercentLabel,
   } from "$lib/geometry"
+  import { registerFiredHitPad } from "$lib/hit-flash"
   import type { Hit, Ring } from "$lib/types"
 
   let {
@@ -78,6 +80,9 @@
     event.stopPropagation()
     onHitSelect(ring.id, hit.id)
   }
+
+  const flashOnFire: Attachment<SVGPathElement> = (node) =>
+    registerFiredHitPad(ring.id, hit.id, node)
 </script>
 
 <g
@@ -110,6 +115,7 @@
     class:disabled={!hit.enabled}
     d={path}
     fill={fill}
+    {@attach flashOnFire}
   />
   {#if showChance}
     <path class="hit-chance" d={path} fill={`url(#${pattern})`} />

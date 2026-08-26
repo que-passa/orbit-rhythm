@@ -2,7 +2,7 @@ import { deterministic01 } from "./prng"
 import { displayedPhase } from "./generator"
 import { DEFAULT_KIT_ID, kitById, sampleSounds, sampleUrl, type KitId } from "./kits"
 import { cycleBeats, cycleDurationSeconds } from "./meter"
-import type { ProjectState, Ring, SoundKind } from "./types"
+import type { OrbitHitFiredDetail, ProjectState, Ring, SoundKind } from "./types"
 
 interface ScheduledKey {
   key: string
@@ -161,7 +161,9 @@ export class AudioEngine {
             const timeoutId = window.setTimeout(() => {
               this.visualTimeouts.delete(timeoutId)
               window.dispatchEvent(
-                new CustomEvent("orbit-hit-fired", { detail: { ringId: ring.id, hitId: hit.id, when } }),
+                new CustomEvent<OrbitHitFiredDetail>("orbit-hit-fired", {
+                  detail: { ringId: ring.id, hitId: hit.id, when },
+                }),
               )
             }, delayMs)
             this.visualTimeouts.add(timeoutId)

@@ -710,7 +710,7 @@ button.field-toggle-trigger:is(:hover, :focus, :focus-visible, :active, :disable
 .hit {
   stroke: rgba(0, 0, 0, 0.62);
   stroke-width: 1.15;
-  /* Identity brightness/saturate/sepia keep the filter chain shape so play-flash can interpolate. */
+  /* Identity brightness/saturate/sepia keep the filter chain shape so play-flash WAAPI can interpolate. */
   transition: stroke-width 70ms ease, opacity 70ms ease, stroke 90ms ease;
   filter:
     brightness(1)
